@@ -1097,9 +1097,11 @@ html.js .character-grid .character:nth-child(3) { transition-delay: 0.24s; }
   padding-bottom: clamp(72px, 9vw, 130px);
 }
 
-.art-interlude span {
-  color: var(--blood);
-  font-size: 15px;
+.art-interlude__mark {
+  width: clamp(26px, 3.4vw, 44px);
+  height: auto;
+  flex: none;
+  opacity: 0.92;
 }
 
 .art-interlude p {

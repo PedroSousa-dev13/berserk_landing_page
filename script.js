@@ -136,7 +136,7 @@ const CHARACTERS = {
     role: "O ESPADACHIM NEGRO",
     name: "Guts",
     image: "./assets/guts.webp",
-    alt: "Retrato em tinta de Guts, com armadura negra e a enorme espada ao ombro",
+    alt: "Retrato em tinta de Guts, com a Marca do Sacrifício ao pescoço, armadura negra e a Dragonslayer ao ombro",
     lead: "O guerreiro que recusa ajoelhar-se perante aquilo que o mundo chama de inevitável.",
     body: [
       "Criado entre cadáveres e campos de batalha, Guts aprendeu cedo que a sobrevivência é uma linguagem que se fala com o corpo. A Dragonslayer, demasiado grande para ser chamada de espada, é a extensão dessa recusa: pesada, brutal, impossível de ignorar.",
@@ -154,7 +154,7 @@ const CHARACTERS = {
     role: "O FALCÃO BRANCO",
     name: "Griffith",
     image: "./assets/griffith.webp",
-    alt: "Retrato em tinta de Griffith, de cabelo claro e armadura ornamentada com asas",
+    alt: "Retrato em tinta de Griffith, de cabelo claro, armadura prateada do Bando do Falcão com emblema de falcão e o Beherit ao peito",
     lead: "O homem que transformou um sonho num destino — e um destino numa sentença para todos os que o seguiram.",
     body: [
       "De origem humilde, Griffith construiu o Bando do Falcão com uma mistura rara de genialidade militar e carisma quase sobrenatural. A sua ambição nunca foi escondida: um reino próprio, custasse o que custasse.",
@@ -163,7 +163,7 @@ const CHARACTERS = {
     traits: [
       ["ALCUNHA", "O Falcão Branco"],
       ["LIDERANÇA", "Bando do Falcão"],
-      ["SÍMBOLO", "Behelit carmesim"],
+      ["SÍMBOLO", "Beherit carmesim"],
       ["PREÇO", "Tudo"],
     ],
   },
@@ -239,14 +239,14 @@ const ART_PANELS = {
     title: "Quando o sonho revela os dentes.",
     text: "Uma figura minúscula diante de entidades que ocupam todo o céu. O sagrado torna-se grotesco e a escala deixa de oferecer refúgio: é a geometria do pesadelo, desenhada até ao último detalhe.",
     image: "./assets/eclipse.webp",
-    alt: "Ilustração de uma figura solitária perante entidades colossais durante um eclipse carmesim",
+    alt: "Ilustração do Eclipse: as quatro entidades do Godhand no céu, apóstolos em enxame e duas figuras minúsculas no chão rachado",
   },
   beast: {
     index: "PRANCHA II · A BESTA",
     title: "A fúria também sabe sussurrar.",
     text: "A Besta das Trevas ergue-se sobre o espadachim como uma sombra que aprendeu a ter vontade própria. Sobreviver à escuridão pode significar aprender a habitá-la — sem deixar que ela nos habite por completo.",
     image: "./assets/beast.webp",
-    alt: "Ilustração da Besta das Trevas a erguer-se sobre um espadachim solitário",
+    alt: "Ilustração do capacete da Armadura Berserker, em forma de lobo de olhos vermelhos, sobre o espadachim",
   },
 };
 
