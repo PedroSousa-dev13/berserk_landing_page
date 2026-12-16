@@ -2,7 +2,7 @@
 
 > Landing page de tributo editorial a Berserk, em HTML/CSS/JavaScript puro.
 
-🌐 **Site publicado:** https://pedrosousa-dev13.github.io/berserk_landing_page/
+🌐 **Site publicado:** https://pedrosousa-dev13.gitlab.io/pessoal/berserk-landing-page/
 
 ## O projeto
 
