@@ -1,0 +1,19 @@
+image: alpine:3.20
+
+stages:
+  - pages
+
+pages:
+  stage: pages
+  script:
+    - apk add --no-cache git
+    - mkdir -p public
+    - git archive --format=tar HEAD | tar -x -C public
+    - rm -f public/.gitlab-ci.yml
+    - rm -rf public/.github
+    - touch public/.nojekyll
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
