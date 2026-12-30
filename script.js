@@ -1,311 +1,172 @@
-/* ============================================================
-   BERSERK — Entre o destino e a vontade
-   Interações: reveals, parallax, menu, dossiês, pranchas, temas.
-   Vanilla JS (módulo). Sem dependências.
-   ============================================================ */
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const raiz = document.documentElement;
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+  const lim = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n));
+  const suave = (n) => n * n * (3 - 2 * n);
 
-const $ = (selector, context = document) => context.querySelector(selector);
-const $$ = (selector, context = document) => [...context.querySelectorAll(selector)];
+  function tela(canvas) {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { c, w, h };
+  }
 
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-/* ---------- Animações de entrada do hero ---------- */
-
-const markLoaded = () => document.body.classList.add("is-loaded");
-
-if (document.readyState === "complete") {
-  markLoaded();
-} else {
-  window.addEventListener("load", markLoaded, { once: true });
-  setTimeout(markLoaded, 1600); // fallback caso algum recurso demore
-}
-
-/* ---------- Revelação ao scroll ---------- */
-
-const revealElements = $$(".reveal");
-
-if ("IntersectionObserver" in window && !reducedMotion.matches) {
-  const revealObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
-  );
-  revealElements.forEach((el) => revealObserver.observe(el));
-} else {
-  revealElements.forEach((el) => el.classList.add("is-visible"));
-}
-
-/* ---------- Scroll: progresso, cabeçalho, parallax ---------- */
-
-const header = $("[data-header]");
-const progressBar = $(".reading-progress span");
-const hero = $(".hero");
-const heroImage = $("[data-hero-image]");
-const parallaxImages = $$("[data-parallax-art]").map((img) => ({
-  img,
-  panel: img.closest("[data-art-panel]"),
-}));
-
-let ticking = false;
-
-function updateOnScroll() {
-  const scrollY = window.scrollY;
-  const viewportH = window.innerHeight;
-
-  header.classList.toggle("is-scrolled", scrollY > 24);
-
-  const maxScroll = document.documentElement.scrollHeight - viewportH;
-  const progress = maxScroll > 0 ? Math.min(scrollY / maxScroll, 1) : 0;
-  progressBar.style.transform = `scaleX(${progress})`;
-
-  if (!reducedMotion.matches) {
-    // Hero: a imagem acompanha o scroll mais lentamente
-    if (heroImage && scrollY < hero.offsetHeight) {
-      heroImage.style.transform = `scale(1.08) translate3d(0, ${scrollY * 0.16}px, 0)`;
+  /* Capa: linhas de concentração que seguem o leitor. */
+  const capa = $('.capa'), som = $('.som');
+  let L = tela($('.linhas'));
+  const alvo = { x: .5, y: .4 }, foco = { x: .5, y: .4 };
+  let forca = 0, ultimo = 0;
+  function linhas() {
+    const { c, w, h } = L, R = Math.hypot(w, h);
+    const fx = foco.x * w, fy = foco.y * h;
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = '#fff';
+    const n = w < 700 ? 110 : 190, base = Math.min(w, h) * (.36 - .2 * forca);
+    c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = (i + Math.random() * .8) / n * Math.PI * 2;
+      const dentro = base + Math.random() ** 2 * R * .3;
+      const larg = (.0015 + Math.random() ** 3 * .017) * (1 + forca * .7);
+      c.moveTo(fx + Math.cos(a) * dentro, fy + Math.sin(a) * dentro);
+      c.lineTo(fx + Math.cos(a - larg) * R, fy + Math.sin(a - larg) * R);
+      c.lineTo(fx + Math.cos(a + larg) * R, fy + Math.sin(a + larg) * R);
     }
-
-    // Pranchas: deslocamento vertical subtil dentro de cada painel
-    parallaxImages.forEach(({ img, panel }) => {
-      const rect = panel.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > viewportH) return;
-      const raw = (viewportH - rect.top) / (viewportH + rect.height);
-      const clamped = Math.min(Math.max(raw, 0), 1);
-      img.style.transform = `translate3d(0, ${clamped * -12}%, 0)`;
-    });
+    c.fill();
   }
-}
 
-function requestUpdate() {
-  if (ticking) return;
-  ticking = true;
-  requestAnimationFrame(() => {
-    updateOnScroll();
-    ticking = false;
-  });
-}
-
-window.addEventListener("scroll", requestUpdate, { passive: true });
-window.addEventListener("resize", requestUpdate);
-updateOnScroll();
-
-reducedMotion.addEventListener("change", () => {
-  if (reducedMotion.matches) {
-    if (heroImage) heroImage.style.transform = "";
-    parallaxImages.forEach(({ img }) => (img.style.transform = ""));
-    revealElements.forEach((el) => el.classList.add("is-visible"));
+  /* Eclipse: coroa e tinta vermelha a escorrer. */
+  let C = tela($('.coroa'));
+  const raios = Array.from({ length: 150 }, (_, i) => [(i + Math.random()) / 150 * Math.PI * 2, Math.random() ** 2, Math.random()]);
+  const pingos = Array.from({ length: 26 }, () => [Math.random(), .15 + Math.random() ** 2 * .85, 1.5 + Math.random() ** 3 * 15]);
+  const sol = $('.sol');
+  function coroa(e, k) {
+    const { c, w, h } = C;
+    c.clearRect(0, 0, w, h);
+    const x = sol.offsetLeft + sol.offsetWidth / 2, y = sol.offsetTop + sol.offsetHeight / 2, r = sol.offsetWidth / 2;
+    const vermelho = e > .97;
+    c.fillStyle = vermelho ? '#b5071c' : '#0b0b0b';
+    c.beginPath();
+    for (const [a, t, g] of raios) {
+      const fim = r * (1.12 + t * (vermelho ? .35 + k * .9 : .75)), l = .004 + g * .012;
+      c.moveTo(x + Math.cos(a) * fim, y + Math.sin(a) * fim);
+      c.lineTo(x + Math.cos(a - l) * r * 1.03, y + Math.sin(a - l) * r * 1.03);
+      c.lineTo(x + Math.cos(a + l) * r * 1.03, y + Math.sin(a + l) * r * 1.03);
+    }
+    c.fill();
+    if (k <= 0) return;
+    c.fillStyle = '#b5071c';
+    for (const [px, len, l] of pingos) {
+      const y2 = len * k * h * .62, x0 = px * w;
+      c.fillRect(x0 - l / 2, 0, l, y2);
+      c.beginPath(); c.ellipse(x0, y2, l * .75, l * 1.3, 0, 0, 7); c.fill();
+    }
   }
-  requestUpdate();
-});
 
-/* ---------- Menu móvel ---------- */
+  /* Tudo o que depende do scroll passa por aqui. */
+  const peso = $('.peso'), bloco = $('.bloco'), ouro = $('.ouro'), ecl = $('.eclipse'), ceu = $('.ceu');
+  const tracos = [...document.querySelectorAll('.tracos path')];
+  const vh = () => innerHeight;
+  const preso = (el) => { const r = el.getBoundingClientRect(); return lim(-r.top / Math.max(1, r.height - vh())); };
+  const visivel = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < vh(); };
 
-const menuToggle = $(".menu-toggle");
-const mobileMenu = $("#mobile-menu");
+  function ler() {
+    if (calmo.matches) return;
+    if (visivel(peso)) {
+      const p = preso(peso), curso = bloco.offsetWidth - innerWidth * .72;
+      bloco.style.setProperty('--x', (innerWidth * .95 * (1 - lim(p * 2.6)) - curso * lim((p - .3) / .7)).toFixed(1) + 'px');
+    }
+    if (visivel(ouro)) {
+      const r = ouro.getBoundingClientRect();
+      ouro.style.setProperty('--d', lim((vh() * .8 - r.top) / r.height).toFixed(4));
+    }
+    const re = ecl.getBoundingClientRect();
+    const antes = lim(1 - re.top / (vh() * 2.5)), depois = lim(re.bottom / vh());
+    raiz.style.setProperty('--perto', (antes * depois).toFixed(3));
+    if (visivel(ecl)) {
+      const p = preso(ecl), e = suave(lim(p / .55)), k = lim((p - .56) / .26);
+      const preto = e > .97;
+      ecl.style.setProperty('--e', e.toFixed(4));
+      ecl.style.setProperty('--k', k.toFixed(3));
+      ceu.style.setProperty('--fundo', preto ? '#0b0b0b' : '#fff');
+      sol.style.background = preto ? '#b5071c' : '#fff';
+      coroa(e, k);
+    }
+  }
 
-function setMenu(open) {
-  menuToggle.classList.toggle("is-open", open);
-  menuToggle.setAttribute("aria-expanded", String(open));
-  menuToggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
-  document.body.classList.toggle("menu-open", open);
-  mobileMenu.classList.toggle("is-open", open);
-  mobileMenu.hidden = !open;
-}
+  let pedido = 0, yAntes = scrollY;
+  function quadro(t) {
+    pedido = 0;
+    ler();
+    if (calmo.matches || !visivel(capa)) return;
+    const dx = alvo.x - foco.x, dy = alvo.y - foco.y;
+    foco.x += dx * .16; foco.y += dy * .16; forca *= .9;
+    if (t - ultimo > 70) { ultimo = t; linhas(); }
+    if (Math.abs(dx) + Math.abs(dy) > .004 || forca > .02) pedir();
+  }
+  const pedir = () => { if (!pedido) pedido = requestAnimationFrame(quadro); };
 
-menuToggle.addEventListener("click", () => setMenu(mobileMenu.hidden));
-$$("a", mobileMenu).forEach((link) => link.addEventListener("click", () => setMenu(false)));
-
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !mobileMenu.hidden) setMenu(false);
-});
-
-window.matchMedia("(min-width: 961px)").addEventListener("change", (event) => {
-  if (event.matches) setMenu(false);
-});
-
-/* ---------- Dossiês das personagens ---------- */
-
-const CHARACTERS = {
-  guts: {
-    index: "I / III",
-    role: "O ESPADACHIM NEGRO",
-    name: "Guts",
-    image: "./assets/guts.webp",
-    alt: "Retrato em tinta de Guts, com a Marca do Sacrifício ao pescoço, armadura negra e a Dragonslayer ao ombro",
-    lead: "O guerreiro que recusa ajoelhar-se perante aquilo que o mundo chama de inevitável.",
-    body: [
-      "Criado entre cadáveres e campos de batalha, Guts aprendeu cedo que a sobrevivência é uma linguagem que se fala com o corpo. A Dragonslayer, demasiado grande para ser chamada de espada, é a extensão dessa recusa: pesada, brutal, impossível de ignorar.",
-      "Marcado pelo Eclipse, persegue os apóstolos numa guerra que parece não ter fim. Mas sob a armadura negra persiste algo mais teimoso do que o ódio — a vontade de proteger quem ainda consegue amar.",
-    ],
-    traits: [
-      ["ARMA", "Dragonslayer"],
-      ["MARCA", "O sacrifício"],
-      ["ALCUNHA", "Espadachim Negro"],
-      ["RECUSA", "Aceitar o destino"],
-    ],
-  },
-  griffith: {
-    index: "II / III",
-    role: "O FALCÃO BRANCO",
-    name: "Griffith",
-    image: "./assets/griffith.webp",
-    alt: "Retrato em tinta de Griffith, de cabelo claro, armadura prateada do Bando do Falcão com emblema de falcão e o Beherit ao peito",
-    lead: "O homem que transformou um sonho num destino — e um destino numa sentença para todos os que o seguiram.",
-    body: [
-      "De origem humilde, Griffith construiu o Bando do Falcão com uma mistura rara de genialidade militar e carisma quase sobrenatural. A sua ambição nunca foi escondida: um reino próprio, custasse o que custasse.",
-      "No Eclipse, essa ambição revela o seu preço. A escolha de Griffith é o momento em que Berserk pergunta, sem piedade, até onde pode ir alguém que acredita estar acima dos outros.",
-    ],
-    traits: [
-      ["ALCUNHA", "O Falcão Branco"],
-      ["LIDERANÇA", "Bando do Falcão"],
-      ["SÍMBOLO", "Beherit carmesim"],
-      ["PREÇO", "Tudo"],
-    ],
-  },
-  casca: {
-    index: "III / III",
-    role: "A CHAMA QUE PERMANECE",
-    name: "Casca",
-    image: "./assets/casca.webp",
-    alt: "Retrato em tinta de Casca, com cabelo curto, capa gasta e armadura de mercenária",
-    lead: "A prova de que a coragem nem sempre grita. Por vezes, apenas se recusa a desaparecer.",
-    body: [
-      "Única mulher entre os comandantes do Bando do Falcão, Casca impôs-se pela competência e por uma lealdade feroz àqueles que escolheu proteger. A sua história é feita de escolhas que ninguém deveria ter de fazer.",
-      "Depois do Eclipse, a sua presença torna-se outra espécie de resistência: frágil e inquebrável ao mesmo tempo. É através dela que Berserk mede o verdadeiro custo da ambição alheia.",
-    ],
-    traits: [
-      ["PAPEL", "Comandante"],
-      ["VÍNCULO", "Bando do Falcão"],
-      ["FORÇA", "A que permanece"],
-      ["CAMINHO", "A memória"],
-    ],
-  },
-};
-
-const characterDialog = $("#character-dialog");
-
-function openCharacter(key) {
-  const data = CHARACTERS[key];
-  if (!data) return;
-
-  $("[data-dialog-index]", characterDialog).textContent = data.index;
-  $("[data-dialog-role]", characterDialog).textContent = data.role;
-  $("[data-dialog-name]", characterDialog).textContent = data.name;
-  $("[data-dialog-lead]", characterDialog).textContent = data.lead;
-
-  const image = $("[data-dialog-image]", characterDialog);
-  image.src = data.image;
-  image.alt = data.alt;
-
-  const body = $("[data-dialog-body]", characterDialog);
-  body.replaceChildren(
-    ...data.body.map((text) => {
-      const p = document.createElement("p");
-      p.textContent = text;
-      return p;
-    })
-  );
-
-  const traits = $("[data-dialog-traits]", characterDialog);
-  traits.replaceChildren(
-    ...data.traits.map(([term, definition]) => {
-      const group = document.createElement("div");
-      const dt = document.createElement("dt");
-      const dd = document.createElement("dd");
-      dt.textContent = term;
-      dd.textContent = definition;
-      group.append(dt, dd);
-      return group;
-    })
-  );
-
-  openDialog(characterDialog);
-}
-
-$$("[data-character]").forEach((button) => {
-  button.addEventListener("click", () => openCharacter(button.dataset.character));
-});
-
-/* ---------- Pranchas ampliadas ---------- */
-
-const ART_PANELS = {
-  eclipse: {
-    index: "PRANCHA I · O ECLIPSE",
-    title: "Quando o sonho revela os dentes.",
-    text: "Uma figura minúscula diante de entidades que ocupam todo o céu. O sagrado torna-se grotesco e a escala deixa de oferecer refúgio: é a geometria do pesadelo, desenhada até ao último detalhe.",
-    image: "./assets/eclipse.webp",
-    alt: "Ilustração do Eclipse: as quatro entidades do Godhand no céu, apóstolos em enxame e duas figuras minúsculas no chão rachado",
-  },
-  beast: {
-    index: "PRANCHA II · A BESTA",
-    title: "A fúria também sabe sussurrar.",
-    text: "A Besta das Trevas ergue-se sobre o espadachim como uma sombra que aprendeu a ter vontade própria. Sobreviver à escuridão pode significar aprender a habitá-la — sem deixar que ela nos habite por completo.",
-    image: "./assets/beast.webp",
-    alt: "Ilustração do capacete da Armadura Berserker, em forma de lobo de olhos vermelhos, sobre o espadachim",
-  },
-};
-
-const artDialog = $("#art-dialog");
-
-function openArtPanel(key) {
-  const data = ART_PANELS[key];
-  if (!data) return;
-
-  $("[data-art-dialog-index]", artDialog).textContent = data.index;
-  $("[data-art-dialog-title]", artDialog).textContent = data.title;
-  $("[data-art-dialog-text]", artDialog).textContent = data.text;
-
-  const image = $("[data-art-dialog-image]", artDialog);
-  image.src = data.image;
-  image.alt = data.alt;
-
-  openDialog(artDialog);
-}
-
-$$("[data-art]").forEach((button) => {
-  button.addEventListener("click", () => openArtPanel(button.dataset.art));
-});
-
-/* ---------- Comportamento comum dos diálogos ---------- */
-
-function openDialog(dialog) {
-  if (dialog.open) return;
-  dialog.showModal();
-  document.body.classList.add("dialog-open");
-}
-
-[characterDialog, artDialog].forEach((dialog) => {
-  dialog.addEventListener("close", () => document.body.classList.remove("dialog-open"));
-
-  // Fechar ao clicar fora da caixa (no backdrop)
-  dialog.addEventListener("click", (event) => {
-    const rect = dialog.getBoundingClientRect();
-    const outside =
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom;
-    if (outside) dialog.close();
+  addEventListener('scroll', () => {
+    forca = lim(forca + Math.abs(scrollY - yAntes) / 500); yAntes = scrollY; pedir();
+  }, { passive: true });
+  const mira = (ev) => {
+    const r = capa.getBoundingClientRect();
+    alvo.x = lim((ev.clientX - r.left) / r.width); alvo.y = lim((ev.clientY - r.top) / r.height); pedir();
+  };
+  capa.addEventListener('pointermove', mira);
+  capa.addEventListener('click', (ev) => {
+    if (calmo.matches) return;
+    mira(ev); forca = 1;
+    const r = capa.getBoundingClientRect(), w = som.offsetWidth, h = som.offsetHeight;
+    som.style.left = lim(ev.clientX - r.left - w / 2, 8, Math.max(8, r.width - w - 8)) + 'px';
+    som.style.top = lim(ev.clientY - r.top - h / 2, 8, r.height - h - 8) + 'px';
+    som.classList.remove('bate'); void som.offsetWidth; som.classList.add('bate');
   });
-});
 
-$("[data-close-dialog]").addEventListener("click", () => characterDialog.close());
-$("[data-close-art]").addEventListener("click", () => artDialog.close());
-
-/* ---------- Temas: apenas um aberto de cada vez ---------- */
-
-const themes = $$(".theme");
-
-themes.forEach((theme) => {
-  theme.addEventListener("toggle", () => {
-    if (!theme.open) return;
-    themes.forEach((other) => {
-      if (other !== theme) other.open = false;
+  /* Os arcos trocam de lugar entre a ordem de leitura e a cronológica. */
+  const tira = $('.tira'), botoes = [...document.querySelectorAll('[data-ordem]')];
+  botoes.forEach((b) => b.addEventListener('click', () => {
+    const chave = b.dataset.ordem, itens = [...tira.children];
+    const de = new Map(itens.map((i) => [i, i.getBoundingClientRect()]));
+    itens.sort((a, z) => a.dataset[chave] - z.dataset[chave]).forEach((i) => tira.append(i));
+    botoes.forEach((o) => o.setAttribute('aria-pressed', o === b));
+    $('[role=status]').textContent = 'Ordem: ' + [...tira.querySelectorAll('h3')].map((h) => h.textContent).join(', ');
+    if (calmo.matches) return;
+    itens.forEach((i) => {
+      const a = de.get(i), z = i.getBoundingClientRect(), x = a.left - z.left, y = a.top - z.top;
+      if (x || y) i.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.7,0,.15,1)' });
     });
-  });
-});
+  }));
+
+  function montar() {
+    [peso, ouro, ecl].forEach((s) => s.classList.toggle('vivo', !calmo.matches));
+    L = tela($('.linhas')); C = tela($('.coroa'));
+    // vector-effect mede o tracejado em píxeis do ecrã, por isso o comprimento é medido já esticado
+    const sx = ouro.clientWidth / 400, sy = ouro.clientHeight / 1600;
+    tracos.forEach((p) => {
+      p.removeAttribute('pathLength');
+      const n = p.getTotalLength(); let s = 0, a = p.getPointAtLength(0);
+      for (let i = 1; i <= 80; i++) { const b = p.getPointAtLength(n * i / 80); s += Math.hypot((b.x - a.x) * sx, (b.y - a.y) * sy); a = b; }
+      p.style.setProperty('--c', Math.ceil(s + 4));
+    });
+    linhas();
+    if (calmo.matches) {
+      ['--e', '--k'].forEach((v) => ecl.style.removeProperty(v));
+      ceu.style.removeProperty('--fundo'); bloco.style.removeProperty('--x'); raiz.style.removeProperty('--perto');
+      sol.style.background = '#b5071c'; coroa(1, 1);
+    } else ler();
+  }
+  let larg = 0, alt = 0;
+  const medir = () => {
+    // no telemóvel a barra do browser muda a altura a meio do scroll: ignorar essas variações
+    if (innerWidth === larg && Math.abs(innerHeight - alt) < 120) return;
+    larg = innerWidth; alt = innerHeight; montar();
+  };
+  addEventListener('resize', medir);
+  calmo.addEventListener('change', montar);
+  medir();
+  document.fonts?.ready.then(montar);
+})();
