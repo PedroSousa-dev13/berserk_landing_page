@@ -424,3 +424,6 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Workspace de agente (estado local, não rastreado)
+.workbuddy-ai/
